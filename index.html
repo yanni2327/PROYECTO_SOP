@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Archivos con ACL</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            /* Tema Claro */
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f1f3f5;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --text-tertiary: #adb5bd;
+            --border-color: #dee2e6;
+            --accent-primary: #4361ee;
+            --accent-secondary: #3a0ca3;
+            --accent-hover: #3651d4;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.12);
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+        }
+
+        [data-theme="dark"] {
+            /* Tema Oscuro */
+            --bg-primary: #1a1d23;
+            --bg-secondary: #25282e;
+            --bg-tertiary: #2d3139;
+            --text-primary: #e9ecef;
+            --text-secondary: #adb5bd;
+            --text-tertiary: #6c757d;
+            --border-color: #3a3e48;
+            --accent-primary: #5b7cff;
+            --accent-secondary: #4361ee;
+            --accent-hover: #6c8bff;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --info: #60a5fa;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Header */
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            transition: background-color 0.3s ease;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .logo i {
+            font-size: 1.75rem;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 1rem;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-md);
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .user-info i {
+            color: var(--accent-primary);
+        }
+
+        .user-info strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: var(--accent-primary);
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        .theme-toggle:hover i {
+            color: white;
+        }
+
+        .theme-toggle i {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            transition: color 0.3s ease;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        /* Breadcrumb */
+        .breadcrumb {
+            background: var(--bg-secondary);
+            padding: 1rem 1.5rem;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            transition: background-color 0.3s ease;
+        }
+
+        .breadcrumb-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            cursor: pointer;
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+        }
+
+        .breadcrumb-item:hover {
+            background: var(--bg-tertiary);
+            color: var(--accent-primary);
+        }
+
+        .breadcrumb-item.active {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .breadcrumb-separator {
+            color: var(--text-tertiary);
+            font-size: 0.85rem;
+        }
+
+        /* Actions Bar */
+        .actions-bar {
+            background: var(--bg-secondary);
+            padding: 1.25rem 1.5rem;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.65rem 1.25rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #16a34a;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-info {
+            background: var(--info);
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #d97706;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        /* File List */
+        .file-list-container {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            transition: background-color 0.3s ease;
+        }
+
+        .file-list-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .file-list-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-primary);
+        }
+
+        .file-list-header i {
+            color: var(--accent-primary);
+        }
+
+        .file-count {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            background: var(--bg-tertiary);
+            padding: 0.25rem 0.75rem;
+            border-radius: var(--radius-sm);
+        }
+
+        .file-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .file-item:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .file-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-sm);
+            font-size: 1.25rem;
+            transition: transform 0.2s ease;
+        }
+
+        .file-item:hover .file-icon {
+            transform: scale(1.1);
+        }
+
+        .file-icon.folder {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .file-icon.file {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .file-details {
+            flex: 1;
+        }
+
+        .file-name {
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .file-meta {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .file-meta span {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .file-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .icon-btn {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-tertiary);
+            color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        .icon-btn.danger:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Details Panel */
+        .details-panel {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            position: sticky;
+            top: 100px;
+            transition: background-color 0.3s ease;
+        }
+
+        .details-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .details-header h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-primary);
+        }
+
+        .details-header i {
+            color: var(--accent-primary);
+        }
+
+        .details-content {
+            padding: 1.5rem;
+        }
+
+        .detail-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .detail-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .detail-value {
+            color: var(--text-primary);
+            padding: 0.75rem;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+        }
+
+        .permission-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .permission-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+        }
+
+        .permission-item i {
+            color: var(--success);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: var(--text-primary);
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 1.25rem;
+        }
+
+        .modal-close:hover {
+            background: var(--danger);
+            color: white;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .checkbox-item:hover {
+            background: var(--bg-primary);
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: var(--accent-primary);
+        }
+
+        .checkbox-item label {
+            flex: 1;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+        }
+
+        .modal-footer {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-primary);
+        }
+
+        /* Empty State */
+        .empty-state {
+            padding: 3rem 1.5rem;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state p {
+            font-size: 1rem;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-tertiary);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .details-panel {
+                position: static;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+
+            .header {
+                padding: 1rem;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .header-left {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .actions-bar {
+                padding: 1rem;
+            }
+
+            .btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">
+                <i class="fas fa-database"></i>
+                <span>FileSystem ACL</span>
+            </div>
+            <div class="logo">
+    <i class="fas fa-folder-tree"></i>
+    <span>FileSystem ACL</span>
+</div>
+
+
+        </div>
+        <button class="theme-toggle" onclick="toggleTheme()" title="Cambiar tema">
+            <i class="fas fa-moon" id="themeIcon"></i>
+        </button>
+    </div>
+
+    <!-- Container -->
+    <div class="container">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb" id="breadcrumb">
+            <span class="breadcrumb-item active" onclick="navigateTo(null)">
+                <i class="fas fa-home"></i>
+                Raíz
+            </span>
+        </div>
+
+        <!-- Actions Bar -->
+        <div class="actions-bar">
+            <button class="btn btn-primary" onclick="openCreateFolderModal()">
+                <i class="fas fa-folder-plus"></i>
+                Nueva Carpeta
+            </button>
+            <button class="btn btn-success" onclick="openCreateFileModal()">
+                <i class="fas fa-file-plus"></i>
+                Nuevo Archivo
+            </button>
+            <button class="btn btn-info" onclick="openManageUsersModal()">
+                <i class="fas fa-users-cog"></i>
+                Gestionar Usuarios
+            </button>
+            <button class="btn btn-warning" onclick="openManageGroupsModal()">
+                <i class="fas fa-users"></i>
+                Gestionar Grupos
+            </button>
+        </div>
+
+        <!-- Content Grid -->
+        <div class="content-grid">
+            <!-- File List -->
+            <div class="file-list-container">
+                <div class="file-list-header">
+                    <h2>
+                        <i class="fas fa-folder-open"></i>
+                        Contenido
+                    </h2>
+                    <span class="file-count" id="fileCount">0 elementos</span>
+                </div>
+                <div class="file-list" id="fileList">
+                    <!-- Se llenará dinámicamente -->
+                </div>
+            </div>
+
+            <!-- Details Panel -->
+            <div class="details-panel" id="detailsPanel">
+                <div class="details-header">
+                    <h3>
+                        <i class="fas fa-info-circle"></i>
+                        Detalles
+                    </h3>
+                </div>
+                <div class="details-content">
+                    <div class="empty-state">
+                        <i class="fas fa-mouse-pointer"></i>
+                        <p>Selecciona un elemento para ver sus detalles</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Crear Carpeta -->
+    <div class="modal" id="createFolderModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>
+                    <i class="fas fa-folder-plus"></i>
+                    Nueva Carpeta
+                </h3>
+                <button class="modal-close" onclick="closeModal('createFolderModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Nombre de la carpeta</label>
+                    <input type="text" class="form-input" id="folderName" placeholder="Mi Carpeta">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('createFolderModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="createFolder()">
+                    <i class="fas fa-check"></i>
+                    Crear
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Crear Archivo -->
+    <div class="modal" id="createFileModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>
+                    <i class="fas fa-file-plus"></i>
+                    Nuevo Archivo
+                </h3>
+                <button class="modal-close" onclick="closeModal('createFileModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Nombre del archivo</label>
+                    <input type="text" class="form-input" id="fileName" placeholder="documento.txt">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Contenido</label>
+                    <textarea class="form-input" id="fileContent" rows="5" placeholder="Escribe aquí el contenido..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('createFileModal')">Cancelar</button>
+                <button class="btn btn-success" onclick="createFile()">
+                    <i class="fas fa-check"></i>
+                    Crear
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Gestionar Usuarios -->
+    <div class="modal" id="manageUsersModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>
+                    <i class="fas fa-users-cog"></i>
+                    Gestionar Usuarios
+                </h3>
+                <button class="modal-close" onclick="closeModal('manageUsersModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Crear nuevo usuario</label>
+                    <input type="text" class="form-input" id="newUsername" placeholder="Nombre de usuario">
+                </div>
+                <button class="btn btn-primary" onclick="createUser()" style="width: 100%; margin-top: 1rem;">
+                    <i class="fas fa-user-plus"></i>
+                    Crear Usuario
+                </button>
+                <div style="margin-top: 1.5rem;">
+                    <label class="form-label">Usuarios existentes</label>
+                    <div id="usersList" class="permission-list">
+                        <!-- Se llenará dinámicamente -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('manageUsersModal')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Gestionar Grupos -->
+    <div class="modal" id="manageGroupsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>
+                    <i class="fas fa-users"></i>
+                    Gestionar Grupos
+                </h3>
+                <button class="modal-close" onclick="closeModal('manageGroupsModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Crear nuevo grupo</label>
+                    <input type="text" class="form-input" id="newGroupName" placeholder="Nombre del grupo">
+                </div>
+                <button class="btn btn-primary" onclick="createGroup()" style="width: 100%; margin-top: 1rem;">
+                    <i class="fas fa-plus"></i>
+                    Crear Grupo
+                </button>
+                <div style="margin-top: 1.5rem;">
+                    <label class="form-label">Grupos existentes</label>
+                    <div id="groupsList" class="permission-list">
+                        <!-- Se llenará dinámicamente -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('manageGroupsModal')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Gestionar ACL -->
+    <div class="modal" id="manageACLModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>
+                    <i class="fas fa-shield-alt"></i>
+                    Gestionar Permisos ACL
+                </h3>
+                <button class="modal-close" onclick="closeModal('manageACLModal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Tipo de principal</label>
+                    <select class="form-select" id="aclPrincipalType">
+                        <option value="USER">Usuario</option>
+                        <option value="GROUP">Grupo</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Principal</label>
+                    <select class="form-select" id="aclPrincipal">
+                        <!-- Se llenará dinámicamente -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Permisos</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="permRead" value="1">
+                            <label for="permRead">
+                                <i class="fas fa-eye"></i> Leer
+                            </label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="permWrite" value="2">
+                            <label for="permWrite">
+                                <i class="fas fa-edit"></i> Escribir
+                            </label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="permExec" value="4">
+                            <label for="permExec">
+                                <i class="fas fa-running"></i> Ejecutar
+                            </label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="permDelete" value="8">
+                            <label for="permDelete">
+                                <i class="fas fa-trash"></i> Eliminar
+                            </label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="permList" value="16">
+                            <label for="permList">
+                                <i class="fas fa-list"></i> Listar
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tipo de permiso</label>
+                    <select class="form-select" id="aclIsAllow">
+                        <option value="1">Permitir</option>
+                        <option value="0">Denegar</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="aclApplyToChildren">
+                        <label for="aclApplyToChildren">Aplicar a elementos hijos</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Prioridad</label>
+                    <input type="number" class="form-input" id="aclPriority" value="100" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('manageACLModal')">Cancelar</button>
+                <button class="btn btn-primary" onclick="addACL()">
+                    <i class="fas fa-check"></i>
+                    Añadir Permiso
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== Variables Globales ==========
+        let currentNodeId = null;
+        let currentUser = 'root';
+        let selectedNodeForACL = null;
+
+        // ========== Tema ==========
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            const icon = document.getElementById('themeIcon');
+            icon.className = theme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+
+        // ========== Inicialización ==========
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            document.getElementById('currentUser').textContent = currentUser;
+            loadNodes(null);
+        });
+
+        // ========== Navegación ==========
+        function navigateTo(nodeId) {
+            currentNodeId = nodeId;
+            loadNodes(nodeId);
+            updateBreadcrumb(nodeId);
+        }
+
+        function updateBreadcrumb(nodeId) {
+            const breadcrumb = document.getElementById('breadcrumb');
+            if (!nodeId) {
+                breadcrumb.innerHTML = `
+                    <span class="breadcrumb-item active">
+                        <i class="fas fa-home"></i>
+                        Raíz
+                    </span>
+                `;
+                return;
+            }
+
+            fetch(`/api/breadcrumb/${nodeId}`, {
+                headers: { 'X-User': currentUser }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    let html = `
+                        <span class="breadcrumb-item" onclick="navigateTo(null)">
+                            <i class="fas fa-home"></i>
+                            Raíz
+                        </span>
+                    `;
+                    
+                    data.path.forEach((node, index) => {
+                        const isLast = index === data.path.length - 1;
+                        html += `<span class="breadcrumb-separator">/</span>`;
+                        html += `
+                            <span class="breadcrumb-item ${isLast ? 'active' : ''}" 
+                                  onclick="navigateTo(${node.id})">
+                                ${node.name}
+                            </span>
+                        `;
+                    });
+                    
+                    breadcrumb.innerHTML = html;
+                }
+            });
+        }
+
+        // ========== Cargar Nodos ==========
+        function loadNodes(parentId) {
+            const url = parentId ? `/api/nodes/${parentId}` : '/api/nodes';
+            
+            fetch(url, {
+                headers: { 'X-User': currentUser }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    renderNodes(data.nodes);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(err => {
+                console.error('Error al cargar nodos:', err);
+                alert('Error al cargar los elementos');
+            });
+        }
+
+        function renderNodes(nodes) {
+            const fileList = document.getElementById('fileList');
+            const fileCount = document.getElementById('fileCount');
+            
+            fileCount.textContent = `${nodes.length} ${nodes.length === 1 ? 'elemento' : 'elementos'}`;
+
+            if (nodes.length === 0) {
+                fileList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-folder-open"></i>
+                        <p>Esta carpeta está vacía</p>
+                    </div>
+                `;
+                return;
+            }
+
+            fileList.innerHTML = nodes.map(node => {
+                const isFolder = node.is_directory;
+                const icon = isFolder ? 'fa-folder' : 'fa-file-alt';
+                const iconClass = isFolder ? 'folder' : 'file';
+                const size = node.size ? formatSize(node.size) : '-';
+                
+                return `
+                    <div class="file-item" onclick="selectNode(${node.id}, event)">
+                        <div class="file-info">
+                            <div class="file-icon ${iconClass}">
+                                <i class="fas ${icon}"></i>
+                            </div>
+                            <div class="file-details">
+                                <div class="file-name">${node.name}</div>
+                                <div class="file-meta">
+                                    <span>
+                                        <i class="fas fa-user"></i>
+                                        ${node.owner || 'Sin propietario'}
+                                    </span>
+                                    <span>
+                                        <i class="fas fa-calendar"></i>
+                                        ${formatDate(node.created_at)}
+                                    </span>
+                                    ${!isFolder ? `
+                                        <span>
+                                            <i class="fas fa-hdd"></i>
+                                            ${size}
+                                        </span>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="file-actions" onclick="event.stopPropagation()">
+                            ${isFolder ? `
+                                <button class="icon-btn" onclick="navigateTo(${node.id})" title="Abrir">
+                                    <i class="fas fa-folder-open"></i>
+                                </button>
+                            ` : ''}
+                            <button class="icon-btn" onclick="openManageACLModal(${node.id})" title="Permisos">
+                                <i class="fas fa-shield-alt"></i>
+                            </button>
+                            <button class="icon-btn" onclick="renameNode(${node.id})" title="Renombrar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="icon-btn danger" onclick="deleteNode(${node.id})" title="Eliminar">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectNode(nodeId, event) {
+            if (event.target.closest('.file-actions')) return;
+            
+            fetch(`/api/node/${nodeId}/details`, {
+                headers: { 'X-User': currentUser }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    showNodeDetails(data.node);
+                }
+            });
+        }
+
+        function showNodeDetails(node) {
+            const detailsContent = document.querySelector('.details-content');
+            const isFolder = node.is_directory;
+            
+            const perms = [];
+            if (node.can_read) perms.push('<i class="fas fa-eye"></i> Leer');
+            if (node.can_write) perms.push('<i class="fas fa-edit"></i> Escribir');
+            if (node.can_exec) perms.push('<i class="fas fa-running"></i> Ejecutar');
+            if (node.can_delete) perms.push('<i class="fas fa-trash"></i> Eliminar');
+            if (node.can_list) perms.push('<i class="fas fa-list"></i> Listar');
+
+            detailsContent.innerHTML = `
+                <div class="detail-group">
+                    <div class="detail-label">Nombre</div>
+                    <div class="detail-value">
+                        <i class="fas ${isFolder ? 'fa-folder' : 'fa-file-alt'}"></i>
+                        ${node.name}
+                    </div>
+                </div>
+                <div class="detail-group">
+                    <div class="detail-label">Tipo</div>
+                    <div class="detail-value">${isFolder ? 'Carpeta' : 'Archivo'}</div>
+                </div>
+                <div class="detail-group">
+                    <div class="detail-label">Propietario</div>
+                    <div class="detail-value">
+                        <i class="fas fa-user"></i>
+                        ${node.owner || 'Sin propietario'}
+                    </div>
+                </div>
+                <div class="detail-group">
+                    <div class="detail-label">Fecha de creación</div>
+                    <div class="detail-value">
+                        <i class="fas fa-calendar"></i>
+                        ${formatDate(node.created_at)}
+                    </div>
+                </div>
+                ${!isFolder && node.size ? `
+                    <div class="detail-group">
+                        <div class="detail-label">Tamaño</div>
+                        <div class="detail-value">
+                            <i class="fas fa-hdd"></i>
+                            ${formatSize(node.size)}
+                        </div>
+                    </div>
+                ` : ''}
+                <div class="detail-group">
+                    <div class="detail-label">Tus permisos</div>
+                    <div class="permission-list">
+                        ${perms.map(p => `<div class="permission-item">${p}</div>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ========== Crear Carpeta ==========
+        function openCreateFolderModal() {
+            document.getElementById('folderName').value = '';
+            openModal('createFolderModal');
+        }
+
+        function createFolder() {
+            const name = document.getElementById('folderName').value.trim();
+            
+            if (!name) {
+                alert('Por favor ingresa un nombre para la carpeta');
+                return;
+            }
+
+            fetch('/api/nodes', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-User': currentUser
+                },
+                body: JSON.stringify({
+                    name: name,
+                    is_directory: true,
+                    parent_id: currentNodeId
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    closeModal('createFolderModal');
+                    loadNodes(currentNodeId);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                alert('Error al crear la carpeta');
+            });
+        }
+
+        // ========== Crear Archivo ==========
+        function openCreateFileModal() {
+            document.getElementById('fileName').value = '';
+            document.getElementById('fileContent').value = '';
+            openModal('createFileModal');
+        }
+
+        function createFile() {
+            const name = document.getElementById('fileName').value.trim();
+            const content = document.getElementById('fileContent').value;
+            
+            if (!name) {
+                alert('Por favor ingresa un nombre para el archivo');
+                return;
+            }
+
+            fetch('/api/nodes', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-User': currentUser
+                },
+                body: JSON.stringify({
+                    name: name,
+                    is_directory: false,
+                    parent_id: currentNodeId,
+                    content: content
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    closeModal('createFileModal');
+                    loadNodes(currentNodeId);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                alert('Error al crear el archivo');
+            });
+        }
+
+        // ========== Renombrar Nodo ==========
+        function renameNode(nodeId) {
+            const newName = prompt('Nuevo nombre:');
+            if (!newName) return;
+
+            fetch(`/api/node/${nodeId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-User': currentUser
+                },
+                body: JSON.stringify({ name: newName })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    loadNodes(currentNodeId);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            });
+        }
+
+        // ========== Eliminar Nodo ==========
+        function deleteNode(nodeId) {
+            if (!confirm('¿Estás seguro de que deseas eliminar este elemento?')) return;
+
+            fetch(`/api/node/${nodeId}`, {
+                method: 'DELETE',
+                headers: { 'X-User': currentUser }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    loadNodes(currentNodeId);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            });
+        }
+
+        // ========== Gestión de Usuarios ==========
+        function openManageUsersModal() {
+            loadUsersList();
+            openModal('manageUsersModal');
+        }
+
+        function loadUsersList() {
+            fetch('/api/users', {
+                headers: { 'X-User': currentUser }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    const usersList = document.getElementById('usersList');
+                    usersList.innerHTML = data.users.map(user => `
+                        <div class="permission-item">
+                            <i class="fas fa-user"></i>
+                            ${user.username} (${user.display_name})
+                        </div>
+                    `).join('');
+                }
+            });
+        }
+
+        function createUser() {
+            const username = document.getElementById('newUsername').value.trim();
+            
+            if (!username) {
+                alert('Por favor ingresa un nombre de usuario');
+                return;
+            }
+
+            fetch('/api/users', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-User': currentUser
+                },
+                body: JSON.stringify({ username: username })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    document.getElementById('newUsername').value = '';
+                    loadUsersList();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            });
+        }
+
+        // ========== Gestión de Grupos ==========
+        function openManageGroupsModal() {
+            loadGroupsList();
+            openModal('manageGroupsModal');
+        }
+
+        function loadGroupsList() {
+            fetch('/api/groups', {
+                headers: { 'X-User': currentUser }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    const groupsList = document.getElementById('groupsList');
+                    groupsList.innerHTML = data.groups.map(group => `
+                        <div class="permission-item">
+                            <i class="fas fa-users"></i>
+                            ${group.name}
+                        </div>
+                    `).join('');
+                }
+            });
+        }
+
+        function createGroup() {
+            const groupName = document.getElementById('newGroupName').value.trim();
+            
+            if (!groupName) {
+                alert('Por favor ingresa un nombre para el grupo');
+                return;
+            }
+
+            fetch('/api/groups', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-User': currentUser
+                },
+                body: JSON.stringify({ name: groupName })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    document.getElementById('newGroupName').value = '';
+                    loadGroupsList();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            });
+        }
+
+        // ========== Gestión de ACL ==========
+        function openManageACLModal(nodeId) {
+            selectedNodeForACL = nodeId;
+            loadPrincipalsForACL();
+            openModal('manageACLModal');
+        }
+
+        function loadPrincipalsForACL() {
+            const principalType = document.getElementById('aclPrincipalType');
+            const principalSelect = document.getElementById('aclPrincipal');
+
+            principalType.addEventListener('change', updatePrincipalsList);
+            updatePrincipalsList();
+        }
+
+        function updatePrincipalsList() {
+            const principalType = document.getElementById('aclPrincipalType').value;
+            const principalSelect = document.getElementById('aclPrincipal');
+            const endpoint = principalType === 'USER' ? '/api/users' : '/api/groups';
+
+            fetch(endpoint, {
+                headers: { 'X-User': currentUser }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    const items = principalType === 'USER' ? data.users : data.groups;
+                    principalSelect.innerHTML = items.map(item => {
+                        const id = item.id;
+                        const name = principalType === 'USER' ? item.username : item.name;
+                        return `<option value="${id}">${name}</option>`;
+                    }).join('');
+                }
+            });
+        }
+
+        function addACL() {
+            const principalType = document.getElementById('aclPrincipalType').value;
+            const principalId = parseInt(document.getElementById('aclPrincipal').value);
+            const isAllow = parseInt(document.getElementById('aclIsAllow').value);
+            const applyToChildren = document.getElementById('aclApplyToChildren').checked;
+            const priority = parseInt(document.getElementById('aclPriority').value);
+
+            let permMask = 0;
+            if (document.getElementById('permRead').checked) permMask |= 1;
+            if (document.getElementById('permWrite').checked) permMask |= 2;
+            if (document.getElementById('permExec').checked) permMask |= 4;
+            if (document.getElementById('permDelete').checked) permMask |= 8;
+            if (document.getElementById('permList').checked) permMask |= 16;
+
+            if (permMask === 0) {
+                alert('Selecciona al menos un permiso');
+                return;
+            }
+
+            fetch(`/api/node/${selectedNodeForACL}/acl`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-User': currentUser
+                },
+                body: JSON.stringify({
+                    principal_type: principalType,
+                    principal_id: principalId,
+                    perm_mask: permMask,
+                    is_allow: isAllow,
+                    applies_to_children: applyToChildren,
+                    priority: priority
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.ok) {
+                    closeModal('manageACLModal');
+                    alert('Permiso añadido correctamente');
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            });
+        }
+
+        // ========== Utilidades de Modal ==========
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // ========== Utilidades ==========
+        function formatSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+    </script>
+</body>
+</html>
